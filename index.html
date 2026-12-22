@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鹈鹕环岛骑行</title>
+<style>
+:root{--enamel:#f7efdf;--ink:#15302f;--teal:#0b5f5c;--red:#b8321f;--rule:#cfc3aa;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#123b41;color:var(--ink);font:15px/1.4 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:40px;padding:0 13px;border-radius:5px;white-space:nowrap}
+button:hover{background:#e9dec6}
+button[aria-pressed=true]{background:var(--teal);color:#fff}
+:focus-visible{outline:3px solid #f2a93b;outline-offset:1px}
+.plate{position:fixed;background:var(--enamel);border-radius:9px;box-shadow:0 1px 0 #fff inset,0 5px 18px #0a1d2059}
+/* 左上：码表 */
+#meter{left:16px;top:16px;display:flex;align-items:stretch;overflow:hidden}
+#speed{background:var(--red);color:#fff6e6;padding:8px 16px 9px;display:flex;align-items:baseline;gap:6px}
+#kmh{font-size:40px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}
+#stats{display:flex;gap:18px;align-items:center;padding:0 18px;margin:0}
+#stats div{display:grid}#stats dt{font-size:13px;color:#5b6a63}#stats dd{margin:0;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+/* 右上：小地图 */
+#map{right:16px;top:16px;width:138px;height:138px;padding:7px;background:#2d8a8f}
+#map svg{width:100%;height:100%;display:block}
+/* 底部：控制台 */
+#dock{left:50%;bottom:16px;transform:translateX(-50%);width:min(1120px,calc(100% - 32px));display:grid;grid-template-columns:auto minmax(150px,1fr) auto;gap:6px 14px;align-items:center;padding:7px 9px}
+.set{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#time{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;border-inline:1px solid var(--rule);padding-inline:14px}
+#clock{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+#hour{appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer}
+#hour::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--day)}
+#hour::-moz-range-track{height:12px;border-radius:6px;background:var(--day)}
+#hour{--day:linear-gradient(90deg,#0d1b3a 0 17%,#51497c 22%,#f0935a 26%,#8fcbe0 34%,#5db3dc 50%,#8fcbe0 64%,#f3a24f 72%,#c44f4a 76%,#3d3565 80%,#0d1b3a 86%)}
+#hour::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-5px;border-radius:50%;background:#fff3cf;border:4px solid var(--red)}
+#hour::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff3cf;border:4px solid var(--red)}
+#jump{grid-column:1/-1;display:flex;gap:2px;justify-content:space-between}#jump button{min-height:32px;padding:0 6px;font-size:14px;color:#3d534f}#jump button[aria-pressed=true]{color:#fff}
+#soft{left:16px;top:92px;margin:0;width:min(330px,calc(100% - 32px));padding:12px 14px;font-size:14px}#soft button{display:block;margin:6px 0 0 -8px;padding:0 8px;min-height:34px;font-weight:700;color:var(--red)}
+#help{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));padding:20px 24px 22px}
+#help h2{margin:0 0 10px;font-size:20px}#help dl{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;margin:0}#help dt{font-weight:700;color:var(--teal);white-space:nowrap}#help dd{margin:0}
+[hidden]{display:none!important}
+.bare .plate{display:none}
+/* 加载 */
+#load{position:fixed;inset:0;background:#0d5653;color:var(--enamel);display:grid;place-content:center;justify-items:center;gap:16px;transition:opacity .8s;text-align:center;padding:24px}
+#load h1{margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;letter-spacing:.04em}
+#load i{display:block;width:min(320px,70vw);height:8px;border-radius:4px;background:#093f3d;overflow:hidden}#bar{display:block;height:100%;width:2%;background:#f2a93b;transition:width .25s}
+#ltxt{margin:0;min-height:1.4em}.err i{display:none}.ready #load{opacity:0;pointer-events:none}
+@media(max-width:1000px){#dock{grid-template-columns:auto minmax(0,1fr)}#time{order:3;grid-column:1/-1;grid-template-columns:auto 1fr auto;border:0;border-top:1px solid var(--rule);padding:4px 6px 0}#jump{grid-column:auto}.set:last-child{justify-content:flex-end}button{padding:0 10px}}
+@media(max-width:780px){#dock{grid-template-columns:minmax(0,1fr)}#time{order:0;grid-template-columns:auto 1fr;border-bottom:1px solid var(--rule);padding:4px 2px}#jump{grid-column:1/-1}.set,.set:last-child{justify-content:space-between}.set button{flex:1 0 auto}}
+@media(max-width:620px){#meter{left:10px;top:10px}#map{right:10px;top:10px;width:96px;height:96px}#kmh{font-size:30px}#speed{padding:7px 11px}#stats{gap:12px;padding:0 12px}#stats dt{font-size:13px}#stats .opt{display:none}#soft{left:10px;top:114px;width:calc(100% - 20px)}#dock{bottom:10px;width:calc(100% - 20px);padding:5px 6px}button{padding:0 9px}}
+@media(max-height:520px){#map{display:none}#jump{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="一只系着红围巾的鹈鹕骑着自行车环岛的三维场景"></canvas>
+
+<section id="meter" class="plate" aria-label="码表">
+  <div id="speed"><span id="kmh">0</span><span>km/h</span></div>
+  <dl id="stats"><div><dt>圈数</dt><dd id="lap">1</dd></div><div class="opt"><dt>里程 km</dt><dd id="km">0.00</dd></div><div><dt>吃到的鱼</dt><dd id="fish">0</dd></div></dl>
+</section>
+
+<div id="map" class="plate" role="img" aria-label="环岛小地图">
+  <svg viewBox="-305 -305 610 610"><polygon id="coast" fill="#efdcae"/><polygon id="route" fill="#7fa650" stroke="#fffaf0" stroke-width="15" stroke-linejoin="round"/><g id="mL"><circle r="17" fill="#b8321f"/><circle r="7" fill="#fff"/></g><g id="mV" fill="#c9562f"><path d="M-22 14v-16l14-12 14 12v16zM6 18V6l11-10L28 6v12z"/></g><g id="me"><path d="M34 0-20 24-9 0-20-24z" fill="#b8321f" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></g></svg>
+</div>
+
+<nav id="dock" class="plate" aria-label="控制台">
+  <div class="set" role="group" aria-label="镜头"><button data-cam="follow">跟随</button><button data-cam="cine">电影</button><button data-cam="drone">航拍</button><button data-cam="pov">鹈鹕视角</button></div>
+  <div id="time"><span id="clock">17:00</span><input id="hour" type="range" min="0" max="23.99" step="0.01" value="17" aria-label="一天中的时间">
+    <div id="jump"><button data-h="6.35">日出</button><button data-h="11.5">正午</button><button data-h="17.35">黄昏</button><button data-h="18.25">暮色</button><button data-h="22.5">夜晚</button><button id="flow" data-act="flow" aria-pressed="false">时间流动</button></div></div>
+  <div class="set" role="group" aria-label="动作"><button data-act="hop">跳</button><button data-act="spread">展翅</button><button data-act="call">按铃</button><button data-act="feed">来条鱼</button><button data-act="photo">拍照</button><button id="sound" data-act="sound" aria-pressed="false">声音关</button><button id="q" data-act="quality" title="切换画质会重新载入">画质</button><button data-act="help">按键</button></div>
+</nav>
+
+<p id="soft" class="plate" hidden>这个浏览器没有启用显卡加速，已自动用低画质。换到开启硬件加速的 Chrome 或 Edge 里看，效果完整得多。<button onclick="this.parentNode.hidden=true">知道了</button></p>
+
+<section id="help" class="plate" hidden aria-label="按键说明">
+  <h2>怎么骑</h2>
+  <dl><dt>W / S</dt><dd>加速、减速</dd><dt>A / D</dt><dd>左右换道，去接飞鱼</dd><dt>空格</dt><dd>起跳，空中再按会扑翅</dd><dt>X</dt><dd>双翅大撒把</dd><dt>B 或点鹈鹕</dt><dd>按铃加鸣叫</dd><dt>F</dt><dd>叫一条飞鱼</dd><dt>1 – 4</dt><dd>换镜头，电影模式再按 2 切下一个机位</dd><dt>拖动 / 滚轮</dt><dd>环绕、远近</dd><dt>T / M / P / H</dt><dd>时间流动、声音、拍照、隐藏界面</dd></dl>
+</section>
+
+<div id="load"><h1>鹈鹕环岛骑行</h1><i><b id="bar"></b></i><p id="ltxt" role="status">准备中</p></div>
+
+<script src="js/core.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/island.js"></script>
+<script src="js/ocean.js"></script>
+<script src="js/bike.js"></script>
+<script src="js/pelican.js"></script>
+<script src="js/life.js"></script>
+<script src="js/post.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
